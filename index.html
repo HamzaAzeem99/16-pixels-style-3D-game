@@ -1,0 +1,2295 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PIXEL ISLAND - 16-Bit Survival World</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            overflow: hidden;
+            background: #061d36;
+            font-family: 'Courier New', Courier, monospace;
+            color: #f4f1de;
+        }
+
+        canvas {
+            touch-action: none;
+            width: 100vw;
+            height: 100vh;
+            display: block;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            cursor: crosshair;
+        }
+
+        /* Retro 16-Bit RPG Panel Styling */
+        .rpg-box {
+            background: rgba(13, 33, 44, 0.88);
+            border: 3px solid #8cba8b;
+            box-shadow: 0 0 0 2px #09171e, 4px 4px 0px rgba(0, 0, 0, 0.55);
+            padding: 10px 12px;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .rpg-btn {
+            background: #1d4654;
+            color: #f4f1de;
+            border: 2px solid #8cba8b;
+            padding: 4px 8px;
+            font-family: inherit;
+            font-size: 11px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 2px 2px 0 #09171e;
+            transition: transform 0.05s, background 0.1s;
+        }
+
+        .rpg-btn:hover {
+            background: #2b6477;
+            color: #ffe885;
+        }
+
+        .rpg-btn:active {
+            transform: translate(1px, 1px);
+            box-shadow: 1px 1px 0 #09171e;
+        }
+
+        .rpg-btn.active {
+            background: #4e8c56;
+            border-color: #ffe885;
+            color: #fff;
+        }
+
+        /* Top-Left Telemetry & Environment HUD */
+        #hud-top-left {
+            position: fixed;
+            top: 14px;
+            left: 14px;
+            z-index: 10;
+            min-width: 230px;
+        }
+
+        .hud-header {
+            color: #ffe885;
+            font-weight: bold;
+            font-size: 13px;
+            letter-spacing: 1px;
+            border-bottom: 2px solid #355e58;
+            padding-bottom: 4px;
+            margin-bottom: 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .hud-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .hud-val {
+            color: #a8e6cf;
+            font-weight: bold;
+        }
+
+        /* Top-Right Title & Quick Settings */
+        #hud-top-right {
+            position: fixed;
+            top: 14px;
+            right: 14px;
+            z-index: 10;
+            text-align: right;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 8px;
+        }
+
+        #game-title {
+            font-size: 22px;
+            font-weight: 900;
+            letter-spacing: 2px;
+            color: #ffe885;
+            text-shadow: 3px 3px 0 #133b2e, -1px -1px 0 #09171e;
+            pointer-events: none;
+        }
+
+        #subtitle {
+            font-size: 11px;
+            color: #a8e6cf;
+            text-shadow: 2px 2px 0 #09171e;
+            margin-top: -6px;
+            pointer-events: none;
+        }
+
+        .toolbar-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            justify-content: flex-end;
+        }
+
+        /* Bottom-Center Survival Inventory & Crafting */
+        #hud-bottom-center {
+            position: fixed;
+            bottom: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            max-width: 96vw;
+        }
+
+        #dialogue-box {
+            display: none;
+            width: 460px;
+            max-width: 92vw;
+            border-color: #ffe885;
+            background: rgba(11, 25, 34, 0.94);
+            text-align: left;
+        }
+
+        #dialogue-title {
+            color: #ffe885;
+            font-weight: bold;
+            margin-bottom: 3px;
+        }
+
+        #inventory-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 6px;
+            padding: 8px 10px;
+        }
+
+        .inv-slot {
+            background: #0d212c;
+            border: 2px solid #598578;
+            padding: 4px 8px;
+            min-width: 68px;
+            text-align: center;
+            font-size: 11px;
+        }
+
+        .inv-slot span {
+            display: block;
+            font-size: 13px;
+            font-weight: bold;
+            color: #ffe885;
+        }
+
+        /* Bottom-Left Controls Guide */
+        #hud-bottom-left {
+            position: fixed;
+            bottom: 14px;
+            left: 14px;
+            z-index: 10;
+            font-size: 11px;
+            max-width: 245px;
+        }
+
+        /* Floating Toast / Floating Text */
+        #toast {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(13, 33, 44, 0.92);
+            border: 2px solid #ffe885;
+            color: #ffe885;
+            padding: 8px 14px;
+            font-weight: bold;
+            font-size: 13px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s;
+            z-index: 20;
+            box-shadow: 3px 3px 0 #000;
+        }
+
+
+        #survival-panel {
+            position: fixed;
+            top: 165px;
+            left: 14px;
+            z-index: 12;
+            width: 210px
+        }
+
+        .meter {
+            height: 9px;
+            background: #17242a;
+            border: 1px solid #8cba8b;
+            margin: 3px 0 7px
+        }
+
+        .meter i {
+            display: block;
+            height: 100%;
+            width: 100%;
+            background: #e7a84b
+        }
+
+        #hunger-fill {
+            background: #e8b64d
+        }
+
+        #thirst-fill {
+            background: #55c9e8
+        }
+
+        #reticle {
+            position: fixed;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 9;
+            width: 22px;
+            height: 22px;
+            pointer-events: none;
+            color: #fff;
+            font: bold 22px monospace;
+            text-shadow: 0 0 4px #000;
+            opacity: .9
+        }
+
+        #mobile-controls {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 30;
+            pointer-events: none
+        }
+
+        #stick-zone {
+            position: absolute;
+            left: 18px;
+            bottom: 22px;
+            width: 142px;
+            height: 142px;
+            border: 2px solid #a8e6cf;
+            border-radius: 50%;
+            background: #0d212c88;
+            pointer-events: auto;
+            touch-action: none
+        }
+
+        #stick-knob {
+            position: absolute;
+            width: 58px;
+            height: 58px;
+            left: 40px;
+            top: 40px;
+            border-radius: 50%;
+            background: #8cba8b99;
+            border: 2px solid #ffe885
+        }
+
+        .mobile-action {
+            position: absolute;
+            pointer-events: auto;
+            touch-action: none;
+            border: 2px solid #ffe885;
+            background: #173c49dd;
+            color: #fff;
+            font: bold 12px 'Courier New';
+            padding: 12px 14px;
+            border-radius: 10px
+        }
+
+        #mobile-fire {
+            right: 20px;
+            bottom: 30px
+        }
+
+        #mobile-jump {
+            right: 100px;
+            bottom: 105px
+        }
+
+        #mobile-use {
+            right: 20px;
+            bottom: 112px
+        }
+
+        #mobile-eat {
+            right: 20px;
+            bottom: 190px
+        }
+
+        #mobile-craft {
+            right: 105px;
+            bottom: 30px
+        }
+
+        #mobile-look {
+            position: absolute;
+            right: 0;
+            top: 24%;
+            width: 48%;
+            height: 48%;
+            pointer-events: auto;
+            touch-action: none
+        }
+
+        #survival-actions {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+            justify-content: center
+        }
+
+        @media (max-width:900px) {
+            #hud-bottom-left {
+                display: none
+            }
+
+            #hud-top-left {
+                top: 7px;
+                left: 7px;
+                min-width: 155px;
+                padding: 6px;
+                font-size: 9px
+            }
+
+            #hud-top-right {
+                top: 7px;
+                right: 7px;
+                gap: 4px
+            }
+
+            #game-title {
+                font-size: 14px
+            }
+
+            #hud-top-right .rpg-box {
+                padding: 5px
+            }
+
+            #hud-top-right .rpg-btn {
+                font-size: 9px;
+                padding: 3px 5px
+            }
+
+            #survival-panel {
+                top: 132px;
+                left: 7px;
+                width: 145px;
+                padding: 6px;
+                font-size: 9px
+            }
+
+            #hud-bottom-center {
+                bottom: 5px;
+                left: 50%;
+                max-width: 98vw
+            }
+
+            #inventory-bar {
+                gap: 3px;
+                padding: 4px;
+                max-width: 98vw
+            }
+
+            .inv-slot {
+                min-width: 45px;
+                padding: 3px;
+                font-size: 8px
+            }
+
+            .inv-slot span {
+                font-size: 10px
+            }
+
+            #dialogue-box {
+                max-width: 95vw;
+                font-size: 10px
+            }
+
+            #mobile-controls {
+                display: block
+            }
+
+            #reticle {
+                top: 48%
+            }
+        }
+
+        @media (orientation:portrait) and (max-width:900px) {
+            body:after {
+                content: "ROTATE YOUR DEVICE TO LANDSCAPE";
+                position: fixed;
+                inset: 0;
+                z-index: 99;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                background: #071a24;
+                color: #ffe885;
+                font: bold 18px monospace;
+                text-align: center;
+                letter-spacing: 2px
+            }
+        }
+
+        @media (max-width: 900px) {
+            #hud-bottom-left {
+                display: none;
+            }
+
+            #hud-top-left {
+                font-size: 10px;
+                padding: 6px 8px;
+                min-width: 175px;
+            }
+
+            #game-title {
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Top Left: World Telemetry -->
+    <div id="hud-top-left" class="rpg-box">
+        <div class="hud-header">
+            <span>🏝️ PIXEL ISLAND</span>
+            <span id="clock-display">10:00 AM</span>
+        </div>
+        <div class="hud-row"><span>MODE:</span><span id="mode-display" class="hud-val">THIRD PERSON</span></div>
+        <div class="hud-row"><span>BIOME:</span><span id="biome-display" class="hud-val">TROPICAL LAGOON</span></div>
+        <div class="hud-row"><span>WEATHER:</span><span id="weather-display" class="hud-val">CLEAR BREEZE</span></div>
+        <div class="hud-row"><span>PIXEL SCALE:</span><span id="pixel-display" class="hud-val">3X (16-BIT)</span></div>
+        <div class="hud-row"><span>HEALTH:</span><span id="health-display" class="hud-val">100 / 100</span></div>
+        <div class="hud-row"><span>THREATS:</span><span id="threat-display" class="hud-val">DAYTIME SAFE</span></div>
+    </div>
+
+    <!-- Top Right: Title, Time, Pixelation, Camera Presets & Audio -->
+    <div id="hud-top-right">
+        <div id="game-title">PIXEL ISLAND</div>
+        <div id="subtitle">16-BIT SURVIVAL SANDBOX</div>
+
+        <div class="rpg-box" style="display:flex; flex-direction:column; gap:6px; align-items:flex-end;">
+            <div class="toolbar-group">
+                <button class="rpg-btn active" id="btn-cycle" onclick="setTimePreset('cycle')">⏱ AUTO</button>
+                <button class="rpg-btn" id="btn-day" onclick="setTimePreset('day')">☀️ DAY</button>
+                <button class="rpg-btn" id="btn-sunset" onclick="setTimePreset('sunset')">🌅 DUSK</button>
+                <button class="rpg-btn" id="btn-night" onclick="setTimePreset('night')">🌙 NIGHT</button>
+                <button class="rpg-btn" id="btn-storm" onclick="toggleStorm()">⛈ STORM</button>
+            </div>
+
+            <div class="toolbar-group">
+                <button class="rpg-btn active" id="btn-walk" onclick="toggleWalkMode()">🚶 THIRD PERSON</button>
+                <button class="rpg-btn" onclick="cyclePixelScale()">🖥 PIXEL: <span id="btn-px-label">3X</span></button>
+                <button class="rpg-btn" id="btn-audio" onclick="toggleAudio()">🔇 SFX: OFF</button>
+            </div>
+
+            <div class="toolbar-group">
+                <button class="rpg-btn" onclick="flyToPreset('overview')">🗺 MAP</button>
+                <button class="rpg-btn" onclick="flyToPreset('campfire')">🔥 CAMP</button>
+                <button class="rpg-btn" onclick="flyToPreset('peak')">⛰ PEAK</button>
+                <button class="rpg-btn" onclick="flyToPreset('dock')">⛵ DOCK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Left: Controls -->
+    <div id="hud-bottom-left" class="rpg-box">
+        <div style="color:#ffe885; font-weight:bold; margin-bottom:4px;">🎮 CONTROLS</div>
+        <b>WASD</b> : Move / Walk<br>
+        <b>SHIFT</b> : Sprint / Fast Move<br>
+        <b>SPACE</b> : Jump<br>
+        <b>F</b> : Fire (aim with center +)<br><b>E</b> : Gather nearby<br><b>Q</b> : Eat food<br>
+        <b>MOUSE DRAG</b> : Rotate View<br>
+        <b>CLICK WORLD</b> : Inspect & Harvest<br>
+        <b>BUILD BTNS</b> : Campfire / Hut / Bridge<br><b>FISH</b> : At the dock (needs wood)
+    </div>
+
+    <!-- Bottom Center: Scanner Dialogue + Survival Inventory & Crafting -->
+    <div id="hud-bottom-center">
+        <div id="dialogue-box" class="rpg-box">
+            <div id="dialogue-title">[SCANNER] TROPICAL PALM</div>
+            <div id="dialogue-text">Click trees, rocks, crabs, ruins, or fish to gather resources!</div>
+        </div>
+
+        <div id="inventory-bar" class="rpg-box">
+            <div class="inv-slot">🪵 WOOD<span id="inv-wood">4</span></div>
+            <div class="inv-slot">🪨 STONE<span id="inv-stone">3</span></div>
+            <div class="inv-slot">🥥 COCO<span id="inv-coco">2</span></div>
+            <div class="inv-slot">🐟 FISH<span id="inv-fish">1</span></div>
+            <div class="inv-slot">🍓 BERRIES<span id="inv-berries">0</span></div>
+            <div class="inv-slot">🪵 PLANKS<span id="inv-planks">0</span></div>
+            <div style="display:flex; flex-direction:column; gap:4px; justify-content:center; margin-left:4px;">
+                <button class="rpg-btn" onclick="buildStructure('campfire')">🔥 FIRE (2W 2S)</button>
+                <button class="rpg-btn" onclick="buildStructure('hut')">🛖 HUT (4W 2S)</button>
+                <button class="rpg-btn" onclick="craftPlanks()">🪚 CRAFT PLANKS (2W)</button>
+                <button class="rpg-btn" onclick="fishAtShore()">🎣 FISH AT DOCK</button>
+                <button class="rpg-btn" onclick="buildBridge()">🌉 NEXT ISLAND (12 PLANKS)</button>
+            </div>
+        </div>
+    </div>
+
+
+    <div id="survival-panel" class="rpg-box">
+        <div class="hud-header"><span>🧭 SURVIVAL STATUS</span><span id="day-count">DAY 1</span></div>
+        <div>HUNGER <b id="hunger-label">100%</b></div>
+        <div class="meter"><i id="hunger-fill"></i></div>
+        <div>THIRST <b id="thirst-label">100%</b></div>
+        <div class="meter"><i id="thirst-fill"></i></div>
+        <div>FIRE RANGE: <span class="hud-val">CENTER AIM</span></div>
+        <div>ISLAND: <span id="island-status" class="hud-val">HOME SHORE</span></div>
+    </div>
+    <div id="reticle">+</div>
+    <div id="mobile-controls">
+        <div id="stick-zone">
+            <div id="stick-knob"></div>
+        </div>
+        <div id="mobile-look"></div>
+        <button class="mobile-action" id="mobile-fire">⚡ FIRE</button>
+        <button class="mobile-action" id="mobile-jump">⬆ JUMP</button>
+        <button class="mobile-action" id="mobile-use">✋ GATHER</button>
+        <button class="mobile-action" id="mobile-eat">🥥 EAT</button>
+        <button class="mobile-action" id="mobile-craft">🪵 BUILD</button>
+    </div>
+
+    <div id="toast">HARVESTED +1 WOOD!</div>
+
+    <script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // ============================================================================
+        // 1. PROCEDURAL 16-BIT PIXEL ART TEXTURE GENERATOR
+        // ============================================================================
+        function createPixelTexture(size, drawFn, repeatX = 1, repeatY = 1) {
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            ctx.imageSmoothingEnabled = false;
+            drawFn(ctx, size);
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.magFilter = THREE.NearestFilter;
+            tex.minFilter = THREE.NearestFilter;
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(repeatX, repeatY);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            return tex;
+        }
+
+        // Deterministic pseudo-random for crisp consistent pixel patterns
+        function hash2D(x, y, seed = 1) {
+            const n = Math.sin(x * 127.1 + y * 311.7 + seed * 74.7) * 43758.5453123;
+            return n - Math.floor(n);
+        }
+
+        // Sand & Grass Pixel Detail Texture (multiplied with vertex colors)
+        const terrainTex = createPixelTexture(16, (ctx, s) => {
+            for (let y = 0; y < s; y++) {
+                for (let x = 0; x < s; x++) {
+                    const r = hash2D(x, y, 11);
+                    if (r < 0.16) ctx.fillStyle = '#d8d8d8';
+                    else if (r < 0.32) ctx.fillStyle = '#ececec';
+                    else if (r > 0.86) ctx.fillStyle = '#ffffff';
+                    else ctx.fillStyle = '#f5f5f5';
+                    ctx.fillRect(x, y, 1, 1);
+                }
+            }
+        }, 42, 42);
+
+        // Water Pixel Ripple Texture
+        const waterTex = createPixelTexture(16, (ctx, s) => {
+            ctx.fillStyle = '#128ab8';
+            ctx.fillRect(0, 0, s, s);
+            for (let y = 0; y < s; y++) {
+                for (let x = 0; x < s; x++) {
+                    const r = hash2D(x, y, 22);
+                    if (r < 0.18) {
+                        ctx.fillStyle = '#1ca3d4';
+                        ctx.fillRect(x, y, 2, 1);
+                    } else if (r > 0.88) {
+                        ctx.fillStyle = '#58c7eb';
+                        ctx.fillRect(x, y, 2, 1);
+                    }
+                }
+            }
+        }, 85, 85);
+
+        // Bark Pixel Texture
+        const barkTex = createPixelTexture(16, (ctx, s) => {
+            ctx.fillStyle = '#79502d';
+            ctx.fillRect(0, 0, s, s);
+            for (let y = 0; y < s; y++) {
+                if (y % 4 === 0) {
+                    ctx.fillStyle = '#5a391e';
+                    ctx.fillRect(0, y, s, 1);
+                }
+                for (let x = 0; x < s; x++) {
+                    const r = hash2D(x, y, 33);
+                    if (r < 0.22) {
+                        ctx.fillStyle = '#8f6139';
+                        ctx.fillRect(x, y, 1, 1);
+                    }
+                }
+            }
+        }, 1, 3);
+
+        // Palm Leaf Pixel Texture
+        const leafTex = createPixelTexture(16, (ctx, s) => {
+            ctx.fillStyle = '#2d9649';
+            ctx.fillRect(0, 0, s, s);
+            ctx.fillStyle = '#5ec255';
+            ctx.fillRect(7, 0, 2, s);
+            for (let y = 0; y < s; y += 2) {
+                ctx.fillStyle = '#1e6e34';
+                ctx.fillRect(0, y, 6, 1);
+                ctx.fillRect(10, y, 6, 1);
+            }
+        }, 1, 1);
+
+        // Stone / Ruin Pixel Texture
+        const stoneTex = createPixelTexture(16, (ctx, s) => {
+            ctx.fillStyle = '#7d847c';
+            ctx.fillRect(0, 0, s, s);
+            for (let y = 0; y < s; y++) {
+                for (let x = 0; x < s; x++) {
+                    const r = hash2D(x, y, 44);
+                    if (r < 0.25) ctx.fillStyle = '#626961';
+                    else if (r > 0.78) ctx.fillStyle = '#9aa199';
+                    else continue;
+                    ctx.fillRect(x, y, 1, 1);
+                }
+            }
+        }, 2, 2);
+
+        // ============================================================================
+        // 2. RETRO 16-BIT WEB AUDIO SYNTHESIZER
+        // ============================================================================
+        class RetroAudio {
+            constructor() {
+                this.ctx = null;
+                this.enabled = false;
+                this.oceanNode = null;
+                this.oceanGain = null;
+            }
+
+            init() {
+                if (this.ctx) return;
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                this.ctx = new AudioCtx();
+
+                // Gentle filtered pink-ish noise for ocean surf
+                const bufferSize = this.ctx.sampleRate * 3;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                let b0 = 0, b1 = 0, b2 = 0;
+                for (let i = 0; i < bufferSize; i++) {
+                    const white = Math.random() * 2 - 1;
+                    b0 = 0.99765 * b0 + white * 0.0990460;
+                    b1 = 0.96300 * b1 + white * 0.2965164;
+                    b2 = 0.57000 * b2 + white * 1.0526913;
+                    data[i] = (b0 + b1 + b2 + white * 0.1848) * 0.08;
+                }
+
+                this.oceanNode = this.ctx.createBufferSource();
+                this.oceanNode.buffer = buffer;
+                this.oceanNode.loop = true;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.value = 340;
+
+                this.oceanGain = this.ctx.createGain();
+                this.oceanGain.gain.value = 0.16;
+
+                this.oceanNode.connect(filter);
+                filter.connect(this.oceanGain);
+                this.oceanGain.connect(this.ctx.destination);
+                this.oceanNode.start();
+            }
+
+            toggle() {
+                this.enabled = !this.enabled;
+                if (this.enabled) {
+                    this.init();
+                    if (this.ctx.state === 'suspended') this.ctx.resume();
+                    this.oceanGain.gain.setTargetAtTime(0.16, this.ctx.currentTime, 0.2);
+                    this.playChime(523.25, 659.25);
+                } else if (this.oceanGain) {
+                    this.oceanGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.1);
+                }
+                return this.enabled;
+            }
+
+            updateSurf(time) {
+                if (!this.enabled || !this.oceanGain) return;
+                const wave = 0.11 + Math.sin(time * 0.85) * 0.06;
+                this.oceanGain.gain.setTargetAtTime(wave, this.ctx.currentTime, 0.1);
+            }
+
+            playChime(f1 = 440, f2 = 660) {
+                if (!this.enabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(f1, now);
+                osc.frequency.setValueAtTime(f2, now + 0.07);
+                gain.gain.setValueAtTime(0.06, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.23);
+            }
+
+            playHarvest() {
+                this.playChime(330, 587.33);
+            }
+
+            playBuild() {
+                if (!this.enabled || !this.ctx) return;
+                const notes = [261.63, 329.63, 392.00, 523.25];
+                notes.forEach((freq, i) => {
+                    const now = this.ctx.currentTime + i * 0.06;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now);
+                    gain.gain.setValueAtTime(0.09, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.19);
+                });
+            }
+        }
+
+        const sfx = new RetroAudio();
+
+        // ============================================================================
+        // 3. SCENE, CAMERA & PIXELATED RENDERER SETUP
+        // ============================================================================
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x8bc9e8);
+        scene.fog = new THREE.Fog(0x8bc9e8, 110, 320);
+
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(12, terrainHeight(0, 0) + 9, 15);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+        renderer.domElement.style.touchAction = 'none';
+        let pixelScale = 3; // Crisp 16-bit 3x pixelation default
+
+        function updateRendererSize() {
+            const w = Math.max(1, Math.floor(window.innerWidth / pixelScale));
+            const h = Math.max(1, Math.floor(window.innerHeight / pixelScale));
+            renderer.setSize(w, h, false);
+            renderer.domElement.style.width = '100vw';
+            renderer.domElement.style.height = '100vh';
+        }
+        updateRendererSize();
+        renderer.setPixelRatio(1);
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.BasicShadowMap; // Crisp pixelated hard shadows!
+        document.body.appendChild(renderer.domElement);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.target.set(11, terrainHeight(11, 16) + 2.5, 16);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.07;
+        controls.minDistance = 8;
+        controls.maxDistance = 360;
+        controls.maxPolarAngle = Math.PI / 2.04;
+
+        // ============================================================================
+        // 4. LIGHTING, SKY ORBS & STARS
+        // ============================================================================
+        const hemiLight = new THREE.HemisphereLight(0xc8edff, 0x4b5c34, 1.35);
+        scene.add(hemiLight);
+
+        const sunLight = new THREE.DirectionalLight(0xffe6ad, 2.6);
+        sunLight.position.set(85, 120, 50);
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.width = 1024;
+        sunLight.shadow.mapSize.height = 1024;
+        sunLight.shadow.camera.near = 10;
+        sunLight.shadow.camera.far = 320;
+        const d = 85;
+        sunLight.shadow.camera.left = -d;
+        sunLight.shadow.camera.right = d;
+        sunLight.shadow.camera.top = d;
+        sunLight.shadow.camera.bottom = -d;
+        sunLight.shadow.bias = -0.001;
+        scene.add(sunLight);
+
+        // Pixel Sun & Moon Visual Orbs in the Sky
+        const sunOrb = new THREE.Mesh(
+            new THREE.BoxGeometry(14, 14, 14),
+            new THREE.MeshBasicMaterial({ color: 0xfff3a1, fog: false })
+        );
+        scene.add(sunOrb);
+
+        const moonOrb = new THREE.Mesh(
+            new THREE.BoxGeometry(10, 10, 10),
+            new THREE.MeshBasicMaterial({ color: 0xdbeeff, fog: false })
+        );
+        scene.add(moonOrb);
+
+        // Twinkling Starfield (visible at dusk/night)
+        const starCount = 320;
+        const starGeo = new THREE.BufferGeometry();
+        const starPos = new Float32Array(starCount * 3);
+        for (let i = 0; i < starCount; i++) {
+            const theta = Math.random() * Math.PI * 2;
+            const phi = Math.random() * Math.PI * 0.46;
+            const rad = 260;
+            starPos[i * 3] = Math.cos(theta) * Math.sin(phi) * rad;
+            starPos[i * 3 + 1] = Math.cos(phi) * rad + 20;
+            starPos[i * 3 + 2] = Math.sin(theta) * Math.sin(phi) * rad;
+        }
+        starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+        const starMat = new THREE.PointsMaterial({ color: 0xffffff, size: 2.5, sizeAttenuation: false, transparent: true, opacity: 0, fog: false });
+        const stars = new THREE.Points(starGeo, starMat);
+        scene.add(stars);
+
+        // ============================================================================
+        // 5. MULTI-BIOME ISLAND TERRAIN & FRESHWATER POND
+        // ============================================================================
+        // Island radial normalized distance (handles cove indentation on South-East)
+        function islandRadiusNorm(x, z) {
+            // Carve a scenic turquoise lagoon cove in the southeast (+x, +z)
+            const coveAngle = Math.atan2(z, x);
+            const coveFactor = Math.exp(-Math.pow(coveAngle - 0.72, 2) * 5.0) * 0.24;
+            return Math.sqrt((x / 185) ** 2 + (z / 166) ** 2) + coveFactor;
+        }
+
+        function terrainHeight(x, z) {
+            const r = islandRadiusNorm(x, z);
+            if (r > 1.08) return -3.2;
+
+            // Rolling tropical hills
+            const hills =
+                Math.sin(x * 0.11) * Math.cos(z * 0.10) * 2.1 +
+                Math.sin(x * 0.06 + z * 0.08) * 2.8 +
+                Math.cos(z * 0.16) * 1.2;
+
+            // Central Volcanic Mountain Peak slightly offset north-west (-10, -10)
+            const peakDist = Math.sqrt((x + 25) ** 2 + (z + 25) ** 2);
+            let peak = Math.max(0, 1 - peakDist / 48);
+            peak = Math.pow(peak, 1.65) * 34.0;
+
+            // Carve a high mountain spring basin & waterfall channel flowing toward (4, 4)
+            const pondDist = Math.sqrt((x - 8) ** 2 + (z - 8) ** 2);
+            const pondCarve = pondDist < 18 ? (1 - pondDist / 18) * 5.2 : 0;
+
+            let h = 1.6 + Math.max(0, 1 - r) * 6.5 + hills * Math.max(0, 1 - r) + peak - pondCarve;
+
+            if (r > 0.88) {
+                // Smooth beach slope into shallow lagoon
+                const t = (r - 0.88) / 0.20;
+                h = THREE.MathUtils.lerp(h, -2.8, Math.min(1, t));
+            }
+            return h;
+        }
+
+        const terrainSize = 500;
+        const terrainDivs = 340;
+        const terrainGeo = new THREE.PlaneGeometry(terrainSize, terrainSize, terrainDivs, terrainDivs);
+        terrainGeo.rotateX(-Math.PI / 2);
+
+        const posAttr = terrainGeo.attributes.position;
+        const vertColors = [];
+
+        const cGrass = new THREE.Color(0x469443);
+        const cLush = new THREE.Color(0x74b34b);
+        const cSand = new THREE.Color(0xe3cb88);
+        const cLagoonFloor = new THREE.Color(0x47b5a8);
+        const cRock = new THREE.Color(0x7b827a);
+        const cPeakSnow = new THREE.Color(0xdbe4e8);
+
+        for (let i = 0; i < posAttr.count; i++) {
+            const x = posAttr.getX(i);
+            const z = posAttr.getZ(i);
+            const y = terrainHeight(x, z);
+            const r = islandRadiusNorm(x, z);
+            posAttr.setY(i, y);
+
+            let col;
+            if (y < -0.25) {
+                col = cLagoonFloor;
+            } else if (y < 2.25 || (r > 0.76 && y < 3.0)) {
+                col = cSand;
+            } else if (y > 18.5) {
+                col = cPeakSnow;
+            } else if (y > 11.2) {
+                col = cRock;
+            } else if (y > 6.8) {
+                col = cLush;
+            } else {
+                col = cGrass;
+            }
+            vertColors.push(col.r, col.g, col.b);
+        }
+
+        terrainGeo.setAttribute('color', new THREE.Float32BufferAttribute(vertColors, 3));
+        terrainGeo.computeVertexNormals();
+
+        const islandMesh = new THREE.Mesh(
+            terrainGeo,
+            new THREE.MeshStandardMaterial({
+                map: terrainTex,
+                vertexColors: true,
+                flatShading: true,
+                roughness: 0.95
+            })
+        );
+        islandMesh.receiveShadow = true;
+        islandMesh.castShadow = true;
+        scene.add(islandMesh);
+
+        // Freshwater Lagoon Pond inside the island (at x=3, z=3)
+        const pondWater = new THREE.Mesh(
+            new THREE.CylinderGeometry(16, 16, 0.4, 20),
+            new THREE.MeshStandardMaterial({
+                color: 0x2fd4c6,
+                map: waterTex,
+                roughness: 0.25,
+                transparent: true,
+                opacity: 0.88
+            })
+        );
+        pondWater.position.set(8, 3.85, 8);
+        scene.add(pondWater);
+
+        // ============================================================================
+        // 6. ANIMATED PIXEL OCEAN & SHORELINE FOAM
+        // ============================================================================
+        const oceanGeo = new THREE.PlaneGeometry(3200, 3200, 110, 110);
+        oceanGeo.rotateX(-Math.PI / 2);
+        const oceanBaseY = new Float32Array(oceanGeo.attributes.position.count);
+        for (let i = 0; i < oceanBaseY.length; i++) {
+            oceanBaseY[i] = oceanGeo.attributes.position.getY(i);
+        }
+
+        const oceanMat = new THREE.MeshStandardMaterial({
+            color: 0x1697c7,
+            map: waterTex,
+            roughness: 0.35,
+            metalness: 0.12,
+            flatShading: true
+        });
+        const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
+        oceanMesh.position.y = -0.35;
+        oceanMesh.receiveShadow = true;
+        scene.add(oceanMesh);
+
+        // ============================================================================
+        // 7. INTERACTIVE RAYCAST TARGETS & SURVIVAL GAME STATE
+        // ============================================================================
+        const interactables = []; // { mesh, type, name, desc, reward, respawns }
+        const solidObstacles = []; // circular ground collision volumes: { x, z, radius }
+        const inventory = { wood: 4, stone: 3, coco: 2, fish: 1, berries: 0, planks: 0 };
+        let hunger = 100, thirst = 100, survivalDay = 1, survivalClock = 0;
+        let nextIslandUnlocked = false;
+        let bridgeGroup = null;
+        const berryBushes = [];
+
+        function registerInteractable(mesh, data) {
+            mesh.userData.interactable = data;
+            interactables.push(mesh);
+        }
+
+        function updateInventoryUI() {
+            document.getElementById('inv-wood').textContent = inventory.wood;
+            document.getElementById('inv-stone').textContent = inventory.stone;
+            document.getElementById('inv-coco').textContent = inventory.coco;
+            document.getElementById('inv-fish').textContent = inventory.fish;
+            document.getElementById('inv-berries').textContent = inventory.berries;
+            document.getElementById('inv-planks').textContent = inventory.planks;
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.style.opacity = '1';
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => { el.style.opacity = '0'; }, 1800);
+        }
+
+        function showDialogue(title, text) {
+            const box = document.getElementById('dialogue-box');
+            document.getElementById('dialogue-title').textContent = title;
+            document.getElementById('dialogue-text').textContent = text;
+            box.style.display = 'block';
+        }
+
+        // ============================================================================
+        // 8. LANDMARKS: WATERFALL, ANCIENT RUINS, DOCK & BOAT, CAMPFIRE
+        // ============================================================================
+        // A. Cascading Mountain Waterfall (from Peak toward Freshwater Pond)
+        const waterfallParticles = [];
+        const wfGeo = new THREE.BoxGeometry(0.9, 0.9, 0.9);
+        const wfMat = new THREE.MeshBasicMaterial({ color: 0x9ef5ff });
+        for (let i = 0; i < 36; i++) {
+            const drop = new THREE.Mesh(wfGeo, wfMat);
+            drop.userData.t = i / 36;
+            drop.userData.offsetX = (Math.random() - 0.5) * 1.6;
+            scene.add(drop);
+            waterfallParticles.push(drop);
+        }
+
+        // B. Ancient Stone Ruin Shrine (West Ridge: x = -26, z = 12)
+        const ruinGroup = new THREE.Group();
+        const ruinX = -26, ruinZ = 12;
+        const ruinY = terrainHeight(ruinX, ruinZ);
+        ruinGroup.position.set(ruinX, ruinY, ruinZ);
+
+        const ruinMat = new THREE.MeshStandardMaterial({ map: stoneTex, flatShading: true });
+        const ruinGlowMat = new THREE.MeshBasicMaterial({ color: 0x52ffca });
+
+        const baseSlab = new THREE.Mesh(new THREE.BoxGeometry(8, 1.2, 8), ruinMat);
+        baseSlab.position.y = 0.5;
+        baseSlab.castShadow = true;
+        baseSlab.receiveShadow = true;
+        ruinGroup.add(baseSlab);
+
+        const pillarCoords = [[-2.8, -2.8], [2.8, -2.8], [-2.8, 2.8], [2.8, 2.8]];
+        pillarCoords.forEach(([px, pz], idx) => {
+            const h = idx === 2 ? 3.5 : 6.2;
+            const pillar = new THREE.Mesh(new THREE.BoxGeometry(1.3, h, 1.3), ruinMat);
+            pillar.position.set(px, h / 2 + 0.8, pz);
+            pillar.castShadow = true;
+            ruinGroup.add(pillar);
+        });
+        const lintel = new THREE.Mesh(new THREE.BoxGeometry(7.4, 1.1, 1.5), ruinMat);
+        lintel.position.set(0, 7.2, -2.8);
+        lintel.castShadow = true;
+        ruinGroup.add(lintel);
+
+        const shrineCrystal = new THREE.Mesh(new THREE.OctahedronGeometry(1.1, 0), ruinGlowMat);
+        shrineCrystal.position.set(0, 3.4, 0);
+        ruinGroup.add(shrineCrystal);
+        scene.add(ruinGroup);
+
+        registerInteractable(shrineCrystal, {
+            name: 'ANCIENT SUN TOTEM',
+            desc: 'A humming 16-bit relic from the island builders. Grants +1 Stone & +1 Wood!',
+            reward: { stone: 1, wood: 1 }
+        });
+
+        // C. Wooden Dock & Moored Pixel Rowboat (South-East Lagoon: x = 28, z = 25)
+        const dockGroup = new THREE.Group();
+        const dockX = 27, dockZ = 24;
+        dockGroup.position.set(dockX, 0.7, dockZ);
+        dockGroup.rotation.y = -0.78;
+
+        const woodMat = new THREE.MeshStandardMaterial({ map: barkTex, flatShading: true });
+        for (let i = 0; i < 7; i++) {
+            const plank = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.3, 1.3), woodMat);
+            plank.position.set(0, 0, i * 1.5);
+            plank.castShadow = true;
+            plank.receiveShadow = true;
+            dockGroup.add(plank);
+        }
+        [[-1.4, 1], [1.4, 1], [-1.4, 8], [1.4, 8]].forEach(([px, pz]) => {
+            const post = new THREE.Mesh(new THREE.BoxGeometry(0.45, 3.2, 0.45), woodMat);
+            post.position.set(px, -0.8, pz);
+            dockGroup.add(post);
+        });
+        scene.add(dockGroup);
+
+        // Bobbing Pixel Rowboat moored next to dock
+        const boatGroup = new THREE.Group();
+        boatGroup.position.set(36, 0.0, 31);
+        boatGroup.rotation.y = 0.5;
+        const hull = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.9, 5.2), new THREE.MeshStandardMaterial({ color: 0x9c5a32, flatShading: true }));
+        hull.castShadow = true;
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.25, 0.8), woodMat);
+        seat.position.y = 0.45;
+        boatGroup.add(hull, seat);
+        scene.add(boatGroup);
+
+        registerInteractable(hull, {
+            name: 'EXPLORER ROWBOAT',
+            desc: 'Seaworthy pixel skiff! Checked fishing lines and found +1 Fresh Fish.',
+            reward: { fish: 1 }
+        });
+
+        // D. Cozy Campfire & Dynamic Light (Beach Clearing: x = 14, z = 14)
+        const campfires = [];
+        const smokeParticles = [];
+
+        function createCampfire(x, z) {
+            const y = terrainHeight(x, z);
+            const group = new THREE.Group();
+            group.position.set(x, y, z);
+
+            // Ring of stones
+            for (let i = 0; i < 8; i++) {
+                const a = (i / 8) * Math.PI * 2;
+                const st = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.5, 0.65), ruinMat);
+                st.position.set(Math.cos(a) * 1.3, 0.2, Math.sin(a) * 1.3);
+                group.add(st);
+            }
+            // Crossed logs
+            const log1 = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.35, 0.35), woodMat);
+            log1.position.y = 0.3;
+            log1.rotation.y = 0.5;
+            const log2 = log1.clone();
+            log2.rotation.y = -0.6;
+            group.add(log1, log2);
+
+            // Pixel Flame Core
+            const flame = new THREE.Mesh(
+                new THREE.BoxGeometry(0.85, 1.2, 0.85),
+                new THREE.MeshBasicMaterial({ color: 0xff8c24 })
+            );
+            flame.position.y = 0.85;
+            group.add(flame);
+
+            const fireLight = new THREE.PointLight(0xff7b1c, 9, 28, 1.5);
+            fireLight.position.set(0, 2.2, 0);
+            group.add(fireLight);
+
+            scene.add(group);
+            campfires.push({ group, flame, light: fireLight, x, y, z });
+
+            // Smoke cubes for this campfire
+            for (let i = 0; i < 6; i++) {
+                const sm = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.45, 0.45, 0.45),
+                    new THREE.MeshBasicMaterial({ color: 0xcfd8dc, transparent: true, opacity: 0.6 })
+                );
+                sm.userData = { baseX: x, baseY: y + 1.4, baseZ: z, phase: i / 6 };
+                scene.add(sm);
+                smokeParticles.push(sm);
+            }
+
+            registerInteractable(flame, {
+                name: 'COZY CAMPFIRE',
+                desc: 'Warm crackling firelight keeps night shadows away. Restores explorer morale!',
+                reward: null
+            });
+        }
+        createCampfire(14, 14);
+
+        // Player-Built Wooden Shelter Hut Function
+        function createWoodenHut(x, z) {
+            const y = terrainHeight(x, z);
+            const hut = new THREE.Group();
+            hut.position.set(x, y, z);
+
+            const walls = new THREE.Mesh(new THREE.BoxGeometry(4.6, 3.0, 4.6), woodMat);
+            walls.position.y = 1.5;
+            walls.castShadow = true;
+            walls.receiveShadow = true;
+
+            const roof = new THREE.Mesh(
+                new THREE.ConeGeometry(3.8, 2.4, 4),
+                new THREE.MeshStandardMaterial({ map: leafTex, flatShading: true })
+            );
+            roof.position.y = 4.1;
+            roof.rotation.y = Math.PI / 4;
+            roof.castShadow = true;
+
+            const door = new THREE.Mesh(
+                new THREE.BoxGeometry(1.1, 2.0, 0.2),
+                new THREE.MeshStandardMaterial({ color: 0x3b2312 })
+            );
+            door.position.set(0, 1.0, 2.31);
+
+            hut.add(walls, roof, door);
+            scene.add(hut);
+        }
+
+        // ============================================================================
+        // 9. SEGMENTED CURVED PALM TREES, COCONUTS, FERNS & ROCKS
+        // ============================================================================
+        const trunkMat = new THREE.MeshStandardMaterial({ map: barkTex, flatShading: true });
+        const frondMat = new THREE.MeshStandardMaterial({ map: leafTex, flatShading: true });
+        const cocoMat = new THREE.MeshStandardMaterial({ color: 0x4a2e16, flatShading: true });
+
+        function spawnPalmTree(x, z) {
+            const y = terrainHeight(x, z);
+            const tree = new THREE.Group();
+            tree.position.set(x, y, z);
+
+            const height = 6.5 + Math.random() * 3.0;
+            const leanX = (Math.random() - 0.5) * 1.8;
+            const leanZ = (Math.random() - 0.5) * 1.8;
+
+            // 4 segmented trunk blocks for authentic curved pixel palm look
+            const segs = 4;
+            let topX = 0, topY = 0, topZ = 0;
+            for (let s = 0; s < segs; s++) {
+                const t = (s + 0.5) / segs;
+                const segH = height / segs;
+                const rBot = 0.52 * (1 - t * 0.35);
+                const rTop = 0.52 * (1 - (t + 0.25) * 0.35);
+                const seg = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, segH + 0.1, 5), trunkMat);
+                topX = leanX * t * t;
+                topY = (s + 0.5) * segH;
+                topZ = leanZ * t * t;
+                seg.position.set(topX, topY, topZ);
+                seg.rotation.z = -leanX * 0.14;
+                seg.rotation.x = leanZ * 0.14;
+                seg.castShadow = true;
+                tree.add(seg);
+            }
+
+            const crownY = height;
+            const crownX = leanX;
+            const crownZ = leanZ;
+
+            // 6 arched pixel fronds
+            for (let i = 0; i < 6; i++) {
+                const ang = (i / 6) * Math.PI * 2 + Math.random() * 0.3;
+                const frond = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.25, 4.4), frondMat);
+                frond.position.set(crownX + Math.cos(ang) * 1.9, crownY - 0.1, crownZ + Math.sin(ang) * 1.9);
+                frond.rotation.y = -ang + Math.PI / 2;
+                frond.rotation.x = 0.28;
+                frond.castShadow = true;
+                tree.add(frond);
+            }
+
+            // 2 Coconuts tucked under fronds
+            const hasCoco = Math.random() > 0.35;
+            if (hasCoco) {
+                for (let c = 0; c < 2; c++) {
+                    const coco = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), cocoMat);
+                    coco.position.set(crownX + (c === 0 ? 0.45 : -0.45), crownY - 0.45, crownZ + 0.3);
+                    tree.add(coco);
+                }
+            }
+
+            scene.add(tree);
+            solidObstacles.push({ x, z, radius: 1.25 });
+
+            // Register trunk base as clickable harvest node
+            registerInteractable(tree.children[1], {
+                name: hasCoco ? 'COCONUT PALM' : 'TROPICAL PALM',
+                desc: hasCoco ? 'Harvested driftwood & a ripe coconut!' : 'Gathered sturdy tropical palm timber!',
+                reward: hasCoco ? { wood: 1, coco: 1 } : { wood: 1 }
+            });
+        }
+
+        // Scatter 75 palm trees across lush coastal & mid-altitude zones
+        for (let i = 0; i < 520; i++) {
+            const x = (Math.random() - 0.5) * 350;
+            const z = (Math.random() - 0.5) * 314;
+            const r = islandRadiusNorm(x, z);
+            const y = terrainHeight(x, z);
+            const distCamp = Math.hypot(x - 14, z - 14);
+            const distPond = Math.hypot(x - 3, z - 3);
+            if (r < 0.76 && y > 2.3 && y < 11.0 && distCamp > 6 && distPond > 8.5) {
+                spawnPalmTree(x, z);
+            }
+        }
+
+        // Rocks & Boulders
+        const rockMat = new THREE.MeshStandardMaterial({ map: stoneTex, flatShading: true });
+        for (let i = 0; i < 190; i++) {
+            const x = (Math.random() - 0.5) * 350;
+            const z = (Math.random() - 0.5) * 314;
+            const r = islandRadiusNorm(x, z);
+            const y = terrainHeight(x, z);
+            if (r < 0.85 && y > 0.8) {
+                const scale = 0.8 + Math.random() * 1.4;
+                const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(scale, 0), rockMat);
+                rock.position.set(x, y + scale * 0.35, z);
+                rock.rotation.set(Math.random() * 3, Math.random() * 3, 0);
+                rock.castShadow = true;
+                rock.receiveShadow = true;
+                scene.add(rock);
+                solidObstacles.push({ x, z, radius: scale * 0.92 + 0.45 });
+
+                registerInteractable(rock, {
+                    name: 'VOLCANIC BOULDER',
+                    desc: 'Chipped useful building stone from the rock.',
+                    reward: { stone: 1 }
+                });
+            }
+        }
+
+        // Instanced Tropical Ferns & Flowers for 60fps density
+        const fernCount = 1250;
+        const fernGeo = new THREE.BoxGeometry(0.85, 0.75, 0.85);
+        const fernMat = new THREE.MeshStandardMaterial({ color: 0x5ab846, flatShading: true });
+        const fernInst = new THREE.InstancedMesh(fernGeo, fernMat, fernCount);
+        const dummy = new THREE.Object3D();
+        let placedFerns = 0;
+        for (let i = 0; i < 3200 && placedFerns < fernCount; i++) {
+            const x = (Math.random() - 0.5) * 340;
+            const z = (Math.random() - 0.5) * 300;
+            const r = islandRadiusNorm(x, z);
+            const y = terrainHeight(x, z);
+            if (r < 0.74 && y > 2.5 && y < 12.0) {
+                dummy.position.set(x, y + 0.35, z);
+                dummy.rotation.y = Math.random() * Math.PI;
+                dummy.scale.setScalar(0.7 + Math.random() * 0.8);
+                dummy.updateMatrix();
+                fernInst.setMatrixAt(placedFerns++, dummy.matrix);
+            }
+        }
+        fernInst.count = placedFerns;
+        scene.add(fernInst);
+
+        // Wild berry bushes: harvestable food scattered through the forest.
+        const berryMat = new THREE.MeshStandardMaterial({ color: 0x7dba45, flatShading: true });
+        const berryFruitMat = new THREE.MeshBasicMaterial({ color: 0xf04f79 });
+        for (let i = 0; i < 34; i++) {
+            const x = (Math.random() - 0.5) * 280, z = (Math.random() - 0.5) * 250;
+            if (islandRadiusNorm(x, z) > 0.76 || terrainHeight(x, z) < 2.5) continue;
+            const bush = new THREE.Group();
+            const body = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.0, 1.4), berryMat);
+            body.position.y = 0.55; bush.add(body);
+            for (let b = 0; b < 5; b++) {
+                const fruit = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.22), berryFruitMat);
+                fruit.position.set((Math.random() - .5) * 1.1, 0.8 + Math.random() * .35, (Math.random() - .5) * 1.0);
+                bush.add(fruit);
+            }
+            bush.position.set(x, terrainHeight(x, z), z); scene.add(bush);
+            berryBushes.push(bush);
+            registerInteractable(body, { name: 'WILD BERRY BUSH', desc: 'Gathered fresh island berries. Eat them to restore hunger.', reward: { berries: 3 } });
+        }
+
+        // ============================================================================
+        // 10. ANIMATED PIXEL WILDLIFE, CLOUDS & FIREFLIES
+        // ============================================================================
+        // A. Blocky Pixel Clouds
+        const clouds = [];
+        const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 });
+        for (let i = 0; i < 16; i++) {
+            const cloud = new THREE.Group();
+            const blocks = 2 + Math.floor(Math.random() * 3);
+            for (let b = 0; b < blocks; b++) {
+                const w = 8 + Math.random() * 10;
+                const d = 6 + Math.random() * 8;
+                const puff = new THREE.Mesh(new THREE.BoxGeometry(w, 2.4, d), cloudMat);
+                puff.position.set((b - 1) * 6, (b % 2) * 0.9, (Math.random() - 0.5) * 4);
+                cloud.add(puff);
+            }
+            cloud.position.set((Math.random() - 0.5) * 520, 55 + Math.random() * 24, (Math.random() - 0.5) * 480);
+            cloud.userData.speed = 1.4 + Math.random() * 1.4;
+            scene.add(cloud);
+            clouds.push(cloud);
+        }
+
+        // B. Circling Pixel Seagulls
+        const seagulls = [];
+        const gullBodyMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        const gullTipMat = new THREE.MeshBasicMaterial({ color: 0x333333 });
+        for (let i = 0; i < 8; i++) {
+            const gull = new THREE.Group();
+            const body = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.35, 1.1), gullBodyMat);
+            const leftWing = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.12, 0.45), gullTipMat);
+            leftWing.position.x = -0.75;
+            const rightWing = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.12, 0.45), gullTipMat);
+            rightWing.position.x = 0.75;
+            gull.add(body, leftWing, rightWing);
+
+            gull.userData = {
+                radius: 55 + Math.random() * 65,
+                speed: 0.35 + Math.random() * 0.25,
+                angle: Math.random() * Math.PI * 2,
+                height: 24 + Math.random() * 12,
+                leftWing,
+                rightWing
+            };
+            scene.add(gull);
+            seagulls.push(gull);
+        }
+
+        // C. Scuttling Beach Crabs
+        const crabs = [];
+        const crabMat = new THREE.MeshStandardMaterial({ color: 0xe6482e, flatShading: true });
+        for (let i = 0; i < 8; i++) {
+            const ang = (i / 8) * Math.PI * 2;
+            const x = Math.cos(ang) * 99;
+            const z = Math.sin(ang) * 88;
+            const crab = new THREE.Group();
+            const shell = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.45, 0.75), crabMat);
+            shell.position.y = 0.3;
+            const clawL = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.35, 0.45), crabMat);
+            clawL.position.set(-0.55, 0.4, 0.45);
+            const clawR = clawL.clone();
+            clawR.position.x = 0.55;
+            crab.add(shell, clawL, clawR);
+            crab.position.set(x, terrainHeight(x, z), z);
+            crab.userData = { homeX: x, homeZ: z, phase: Math.random() * 10 };
+            scene.add(crab);
+            crabs.push(crab);
+
+            registerInteractable(shell, {
+                name: 'SANDY HERMIT CRAB',
+                desc: '*Snip snip!* The friendly crab shared a shiny shell & coastal fish.',
+                reward: { fish: 1 }
+            });
+        }
+
+        // D. Swimming Lagoon Fish
+        const fishes = [];
+        const fishColors = [0xffb703, 0xfb8500, 0x38bdf8, 0xf472b6];
+        for (let i = 0; i < 12; i++) {
+            const fish = new THREE.Mesh(
+                new THREE.BoxGeometry(0.45, 0.35, 0.9),
+                new THREE.MeshBasicMaterial({ color: fishColors[i % fishColors.length] })
+            );
+            fish.userData = {
+                cx: 28 + (Math.random() - 0.5) * 14,
+                cz: 26 + (Math.random() - 0.5) * 14,
+                rad: 4 + Math.random() * 6,
+                speed: 0.8 + Math.random() * 0.7,
+                phase: Math.random() * Math.PI * 2
+            };
+            scene.add(fish);
+            fishes.push(fish);
+
+            registerInteractable(fish, {
+                name: 'LAGOON ANGELFISH',
+                desc: 'Caught a colorful tropical fish in the crystal shallows!',
+                reward: { fish: 1 }
+            });
+        }
+
+        // E. Glowing Night Fireflies
+        const fireflyCount = 45;
+        const ffGeo = new THREE.BufferGeometry();
+        const ffPos = new Float32Array(fireflyCount * 3);
+        const ffBase = [];
+        for (let i = 0; i < fireflyCount; i++) {
+            const x = (Math.random() - 0.5) * 220;
+            const z = (Math.random() - 0.5) * 190;
+            const y = Math.max(2, terrainHeight(x, z)) + 1.5 + Math.random() * 3.5;
+            ffBase.push({ x, y, z, phase: Math.random() * Math.PI * 2 });
+            ffPos[i * 3] = x;
+            ffPos[i * 3 + 1] = y;
+            ffPos[i * 3 + 2] = z;
+        }
+        ffGeo.setAttribute('position', new THREE.BufferAttribute(ffPos, 3));
+        const ffMat = new THREE.PointsMaterial({ color: 0xd9ff66, size: 3.0, sizeAttenuation: false, transparent: true, opacity: 0 });
+        const fireflies = new THREE.Points(ffGeo, ffMat);
+        scene.add(fireflies);
+
+        // ============================================================================
+        // 11. GROUNDED EXPLORER AVATAR (WALK MODE) & CAMERA CONTROLS
+        // ============================================================================
+        const playerAvatar = new THREE.Group();
+        // Chunky 16-bit explorer: jacket, skin, hair, backpack, arms and boots.
+        const playerMats = {
+            shirt: new THREE.MeshStandardMaterial({ color: 0x2878b8, flatShading: true }),
+            pants: new THREE.MeshStandardMaterial({ color: 0x35445e, flatShading: true }),
+            skin: new THREE.MeshStandardMaterial({ color: 0xe7ad7b, flatShading: true }),
+            hair: new THREE.MeshStandardMaterial({ color: 0x39271f, flatShading: true }),
+            pack: new THREE.MeshStandardMaterial({ color: 0x9a6030, flatShading: true }),
+            boots: new THREE.MeshStandardMaterial({ color: 0x29231f, flatShading: true }),
+            trim: new THREE.MeshStandardMaterial({ color: 0xe8c66a, flatShading: true })
+        };
+        function playerBox(w, h, d, mat, x, y, z) {
+            const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+            m.position.set(x, y, z);
+            m.castShadow = true;
+            m.receiveShadow = true;
+            playerAvatar.add(m);
+            return m;
+        }
+        playerBox(0.95, 1.05, 0.62, playerMats.shirt, 0, 1.65, 0);
+        playerBox(0.78, 0.78, 0.72, playerMats.skin, 0, 2.62, 0);
+        playerBox(0.82, 0.28, 0.76, playerMats.hair, 0, 3.03, 0);
+        playerBox(0.78, 0.18, 0.76, playerMats.hair, 0, 2.91, 0);
+        playerBox(0.38, 0.78, 0.35, playerMats.pack, 0, 1.72, -0.47);
+        playerBox(0.18, 0.18, 0.08, playerMats.trim, 0, 1.78, 0.34);
+        const blasterMat = new THREE.MeshStandardMaterial({ color: 0x263746, flatShading: true, emissive: 0x092f46 });
+        const blasterGlow = new THREE.MeshStandardMaterial({ color: 0x38d9ff, emissive: 0x159dcc, emissiveIntensity: 1.8, flatShading: true });
+        const blaster = new THREE.Group();
+        const blasterBody = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.9), blasterMat);
+        blasterBody.position.z = 0.12;
+        const blasterCore = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.48), blasterGlow);
+        blasterCore.position.set(0, 0.12, 0.16);
+        blaster.add(blasterBody, blasterCore);
+        blaster.position.set(0.76, 1.62, 0.28);
+        playerAvatar.add(blaster);
+        const leftArm = playerBox(0.28, 0.9, 0.34, playerMats.shirt, -0.65, 1.68, 0);
+        const rightArm = playerBox(0.28, 0.9, 0.34, playerMats.shirt, 0.65, 1.68, 0);
+        const leftLeg = playerBox(0.34, 0.82, 0.4, playerMats.pants, -0.25, 0.72, 0);
+        const rightLeg = playerBox(0.34, 0.82, 0.4, playerMats.pants, 0.25, 0.72, 0);
+        playerBox(0.4, 0.22, 0.52, playerMats.boots, -0.25, 0.2, 0.07);
+        playerBox(0.4, 0.22, 0.52, playerMats.boots, 0.25, 0.2, 0.07);
+        playerAvatar.userData.limbs = { leftArm, rightArm, leftLeg, rightLeg };
+        playerAvatar.position.set(0, terrainHeight(0, 0), 0);
+        playerAvatar.visible = true;
+        scene.add(playerAvatar);
+
+        let walkMode = true;
+        let playerVelY = 0;
+        let playerGrounded = true;
+
+        const keys = {};
+        const mobileInput = { x: 0, y: 0, jump: false };
+        window.addEventListener('keydown', e => { keys[e.code] = true; if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); });
+        window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+        function collidesWithWorld(x, z) {
+            // Stay on the actual island rather than walking across the ocean.
+            const onHomeIsland = islandRadiusNorm(x, z) <= 0.955;
+            const onBridge = nextIslandUnlocked && x >= 137 && x <= 276 && Math.abs(z) < 2.0;
+            const onFarIsland = nextIslandUnlocked && Math.hypot(x - 330, z) < 43;
+            if (!onHomeIsland && !onBridge && !onFarIsland) return true;
+            // Keep a small safety margin around rocks and tree trunks.
+            for (const obstacle of solidObstacles) {
+                const dx = x - obstacle.x;
+                const dz = z - obstacle.z;
+                const minDist = obstacle.radius + 0.62;
+                if (dx * dx + dz * dz < minDist * minDist) return true;
+            }
+            return false;
+        }
+
+        function updateMovement(dt) {
+            const forward = new THREE.Vector3();
+            camera.getWorldDirection(forward);
+            forward.y = 0;
+            forward.normalize();
+
+            const right = new THREE.Vector3().crossVectors(forward, camera.up).normalize();
+            const sprint = (keys.ShiftLeft || keys.ShiftRight) ? 1.9 : 1.0;
+
+            if (!walkMode) {
+                // DRONE ORBIT MODE (Fixed ShiftLeft conflict!)
+                const moveSpeed = 38 * sprint * dt;
+                if (keys.KeyW || keys.ArrowUp) controls.target.addScaledVector(forward, moveSpeed);
+                if (keys.KeyS || keys.ArrowDown) controls.target.addScaledVector(forward, -moveSpeed);
+                if (keys.KeyA || keys.ArrowLeft) controls.target.addScaledVector(right, -moveSpeed);
+                if (keys.KeyD || keys.ArrowRight) controls.target.addScaledVector(right, moveSpeed);
+
+                if (keys.Space) {
+                    camera.position.y += moveSpeed * 0.8;
+                    controls.target.y += moveSpeed * 0.8;
+                }
+                if (keys.KeyC || keys.ControlLeft) {
+                    camera.position.y = Math.max(2, camera.position.y - moveSpeed * 0.8);
+                    controls.target.y = Math.max(0, controls.target.y - moveSpeed * 0.8);
+                }
+            } else {
+                // GROUNDED EXPLORER WALK MODE
+                if (playerHealth <= 0) return;
+                const walkSpeed = 14 * sprint * dt;
+                const moveDir = new THREE.Vector3();
+                if (keys.KeyW || keys.ArrowUp) moveDir.add(forward);
+                if (keys.KeyS || keys.ArrowDown) moveDir.sub(forward);
+                if (keys.KeyA || keys.ArrowLeft) moveDir.sub(right);
+                if (keys.KeyD || keys.ArrowRight) moveDir.add(right);
+                moveDir.addScaledVector(forward, -mobileInput.y);
+                moveDir.addScaledVector(right, mobileInput.x);
+
+                if (moveDir.lengthSq() > 0) {
+                    moveDir.normalize();
+                    // Resolve X and Z separately so the player slides along rocks/trees
+                    // instead of passing through them or getting stuck on corners.
+                    const nextX = playerAvatar.position.x + moveDir.x * walkSpeed;
+                    const nextZ = playerAvatar.position.z + moveDir.z * walkSpeed;
+                    if (!collidesWithWorld(nextX, playerAvatar.position.z)) playerAvatar.position.x = nextX;
+                    if (!collidesWithWorld(playerAvatar.position.x, nextZ)) playerAvatar.position.z = nextZ;
+                    playerAvatar.rotation.y = Math.atan2(moveDir.x, moveDir.z);
+                    const gait = performance.now() * 0.012;
+                    const swing = Math.sin(gait) * 0.55;
+                    const limbs = playerAvatar.userData.limbs;
+                    limbs.leftLeg.rotation.x = swing;
+                    limbs.rightLeg.rotation.x = -swing;
+                    limbs.leftArm.rotation.x = -swing * 0.7;
+                    limbs.rightArm.rotation.x = swing * 0.7;
+                } else {
+                    const limbs = playerAvatar.userData.limbs;
+                    limbs.leftLeg.rotation.x *= 0.75;
+                    limbs.rightLeg.rotation.x *= 0.75;
+                    limbs.leftArm.rotation.x *= 0.75;
+                    limbs.rightArm.rotation.x *= 0.75;
+                }
+
+                // Keep player inside playable island/lagoon bounds
+                playerAvatar.position.x = THREE.MathUtils.clamp(playerAvatar.position.x, -137, 137);
+                playerAvatar.position.z = THREE.MathUtils.clamp(playerAvatar.position.z, -123, 123);
+
+                const px = playerAvatar.position.x, pz = playerAvatar.position.z;
+                let groundY = Math.max(-0.5, terrainHeight(px, pz));
+                if (nextIslandUnlocked && px >= 137 && px <= 276 && Math.abs(pz) < 2.2) groundY = 0.15;
+                if (nextIslandUnlocked && Math.hypot(px - 330, pz) < 43) groundY = 2.2;
+                if ((keys.Space || mobileInput.jump) && playerGrounded) {
+                    playerVelY = 12.5;
+                    playerGrounded = false;
+                }
+                playerVelY -= 32 * dt;
+                playerAvatar.position.y += playerVelY * dt;
+
+                if (playerAvatar.position.y <= groundY) {
+                    playerAvatar.position.y = groundY;
+                    playerVelY = 0;
+                    playerGrounded = true;
+                }
+
+                // Smooth third-person follow camera
+                const desiredTarget = playerAvatar.position.clone().add(new THREE.Vector3(0, 2.5, 0));
+                const delta = desiredTarget.clone().sub(controls.target);
+                controls.target.add(delta);
+                camera.position.add(delta);
+            }
+        }
+
+        // ============================================================================
+        // 12. RAYCAST CLICK INTERACTION (HARVEST & SCAN)
+        // ============================================================================
+        const raycaster = new THREE.Raycaster();
+        const pointer = new THREE.Vector2();
+        let downPos = { x: 0, y: 0 };
+
+        renderer.domElement.addEventListener('pointerdown', e => {
+            downPos = { x: e.clientX, y: e.clientY };
+        });
+
+        renderer.domElement.addEventListener('pointerup', e => {
+            // Ignore camera orbit drags
+            if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
+
+            pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+            pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+
+            raycaster.setFromCamera(pointer, camera);
+            const hits = raycaster.intersectObjects(interactables, false);
+
+            if (hits.length > 0) {
+                const obj = hits[0].object;
+                const data = obj.userData.interactable;
+                if (!data) return;
+
+                sfx.playHarvest();
+                showDialogue(`[SCANNER] ${data.name}`, data.desc);
+
+                if (data.reward) {
+                    const gained = [];
+                    for (const [res, amt] of Object.entries(data.reward)) {
+                        inventory[res] = (inventory[res] || 0) + amt;
+                        gained.push(`+${amt} ${res.toUpperCase()}`);
+                    }
+                    updateInventoryUI();
+                    // Resource nodes are single-use until the world is reloaded.
+                    obj.userData.interactable = null;
+                    obj.visible = false;
+                    showToast(`GATHERED ${gained.join(', ')}!`);
+                }
+            }
+        });
+
+        // ============================================================================
+        // 13. NIGHT CREATURES + NON-GRAPHIC ENERGY BLASTER
+        // ============================================================================
+        const zombies = [];
+        const projectiles = [];
+        let playerHealth = 100;
+        let lastDamageAt = 0;
+        let lastShotAt = 0;
+        let nightActive = false;
+        const zombieBodyMat = new THREE.MeshStandardMaterial({ color: 0x527b50, flatShading: true });
+        const zombieDarkMat = new THREE.MeshStandardMaterial({ color: 0x263d31, flatShading: true });
+        const zombieEyeMat = new THREE.MeshStandardMaterial({ color: 0xff4d45, emissive: 0x8d1714, emissiveIntensity: 1.4 });
+        const shotMat = new THREE.MeshBasicMaterial({ color: 0x55eaff });
+
+        function updateHealthUI() {
+            document.getElementById('health-display').textContent = `${Math.max(0, Math.ceil(playerHealth))} / 100`;
+        }
+
+        function spawnZombie() {
+            if (zombies.length >= 12) return;
+            const angle = Math.random() * Math.PI * 2;
+            const distance = 28 + Math.random() * 22;
+            let x = playerAvatar.position.x + Math.cos(angle) * distance;
+            let z = playerAvatar.position.z + Math.sin(angle) * distance;
+            x = THREE.MathUtils.clamp(x, -125, 125);
+            z = THREE.MathUtils.clamp(z, -112, 112);
+            if (islandRadiusNorm(x, z) > 0.88 || collidesWithWorld(x, z)) return;
+
+            const zombie = new THREE.Group();
+            const torso = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.25, 0.58), zombieBodyMat);
+            torso.position.y = 1.35;
+            const head = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.78, 0.72), zombieBodyMat);
+            head.position.y = 2.35;
+            const hair = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.2, 0.76), zombieDarkMat);
+            hair.position.y = 2.78;
+            const leftEye = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.13, 0.07), zombieEyeMat);
+            leftEye.position.set(-0.19, 2.4, 0.38);
+            const rightEye = leftEye.clone();
+            rightEye.position.x = 0.19;
+            const armL = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.85, 0.28), zombieDarkMat);
+            armL.position.set(-0.62, 1.4, 0.12);
+            const armR = armL.clone();
+            armR.position.x = 0.62;
+            const legL = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.8, 0.38), zombieDarkMat);
+            legL.position.set(-0.24, 0.4, 0);
+            const legR = legL.clone();
+            legR.position.x = 0.24;
+            zombie.add(torso, head, hair, leftEye, rightEye, armL, armR, legL, legR);
+            zombie.position.set(x, terrainHeight(x, z), z);
+            zombie.userData = { hp: 3, speed: 2.0 + Math.random() * 0.65, phase: Math.random() * 6, arms: [armL, armR], legs: [legL, legR] };
+            zombie.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+            scene.add(zombie);
+            zombies.push(zombie);
+        }
+
+        function shootBlaster() {
+            if (!walkMode || playerHealth <= 0) return;
+            const now = performance.now();
+            if (now - lastShotAt < 320) return;
+            lastShotAt = now;
+            // Aim exactly through the center "+" reticle (camera ray), then launch from the visible blaster muzzle.
+            const aimRay = new THREE.Raycaster();
+            aimRay.setFromCamera(new THREE.Vector2(0, 0), camera);
+            const direction = aimRay.ray.direction.clone().normalize();
+            const muzzleOffset = new THREE.Vector3(0.78, 1.72, 0.52).applyQuaternion(playerAvatar.quaternion);
+            const start = playerAvatar.position.clone().add(muzzleOffset);
+            const bolt = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.8), shotMat);
+            bolt.position.copy(start);
+            bolt.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), direction);
+            scene.add(bolt);
+            projectiles.push({ mesh: bolt, direction, life: 1.4 });
+            blasterCore.material.emissiveIntensity = 3.5;
+            showToast('⚡ ENERGY PULSE!');
+            setTimeout(() => { blasterCore.material.emissiveIntensity = 1.8; }, 100);
+        }
+        window.addEventListener('keydown', e => {
+            if (e.code === 'KeyF' && !e.repeat) shootBlaster();
+            if (e.code === 'KeyE' && !e.repeat) gatherNearest();
+            if (e.code === 'KeyQ' && !e.repeat) window.eatFood();
+        });
+        function gatherNearest() {
+            let best = null, bestDist = 7;
+            for (const obj of interactables) {
+                if (!obj.parent || !obj.userData.interactable) continue;
+                const wp = new THREE.Vector3(); obj.getWorldPosition(wp);
+                const d = wp.distanceTo(playerAvatar.position);
+                if (d < bestDist) { best = obj; bestDist = d; }
+            }
+            if (!best) { showToast('NO RESOURCE NEARBY'); return; }
+            const data = best.userData.interactable;
+            showDialogue('[GATHER] ' + data.name, data.desc);
+            if (data.reward) {
+                for (const [res, amt] of Object.entries(data.reward)) inventory[res] = (inventory[res] || 0) + amt;
+                best.userData.interactable = null;
+                best.visible = false;
+                updateInventoryUI(); showToast('GATHERED: ' + data.name);
+            }
+        }
+        // Touch joystick, look-drag, and action buttons for landscape phones/tablets.
+        (function setupMobileControls() {
+            const zone = document.getElementById('stick-zone'), knob = document.getElementById('stick-knob');
+            let stickId = null, lookId = null, lastLook = null;
+            function moveStick(e) {
+                const r = zone.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+                let dx = e.clientX - cx, dy = e.clientY - cy, len = Math.hypot(dx, dy), max = 48;
+                if (len > max) { dx = dx / len * max; dy = dy / len * max; }
+                knob.style.transform = `translate(${dx}px,${dy}px)`;
+                mobileInput.x = dx / max; mobileInput.y = -dy / max;
+            }
+            zone.addEventListener('pointerdown', e => { stickId = e.pointerId; zone.setPointerCapture(stickId); moveStick(e); });
+            zone.addEventListener('pointermove', e => { if (e.pointerId === stickId) moveStick(e); });
+            const stopStick = () => { stickId = null; mobileInput.x = 0; mobileInput.y = 0; knob.style.transform = 'translate(0,0)'; };
+            zone.addEventListener('pointerup', stopStick); zone.addEventListener('pointercancel', stopStick);
+            const look = document.getElementById('mobile-look');
+            look.addEventListener('pointerdown', e => { lookId = e.pointerId; lastLook = { x: e.clientX, y: e.clientY }; look.setPointerCapture(lookId); });
+            look.addEventListener('pointermove', e => {
+                if (e.pointerId !== lookId || !lastLook) return;
+                const dx = e.clientX - lastLook.x, dy = e.clientY - lastLook.y; lastLook = { x: e.clientX, y: e.clientY };
+                if (walkMode) {
+                    const offset = camera.position.clone().sub(controls.target);
+                    const spherical = new THREE.Spherical().setFromVector3(offset);
+                    spherical.theta -= dx * 0.006;
+                    spherical.phi = THREE.MathUtils.clamp(spherical.phi + dy * 0.004, 0.25, 1.42);
+                    offset.setFromSpherical(spherical);
+                    camera.position.copy(controls.target).add(offset);
+                    camera.lookAt(controls.target);
+                }
+            });
+            const endLook = () => { lookId = null; lastLook = null; };
+            look.addEventListener('pointerup', endLook); look.addEventListener('pointercancel', endLook);
+            const bind = (id, fn) => { const b = document.getElementById(id); b.addEventListener('pointerdown', e => { e.preventDefault(); fn(); }); };
+            bind('mobile-fire', shootBlaster); bind('mobile-jump', () => { mobileInput.jump = true; setTimeout(() => mobileInput.jump = false, 160); });
+            bind('mobile-use', gatherNearest); bind('mobile-eat', () => window.eatFood());
+            bind('mobile-craft', () => window.craftPlanks());
+        })();
+
+        function updateNightCreatures(dt, elapsed) {
+            const isDark = timeOfDay < 0.20 || timeOfDay > 0.79;
+            if (isDark && !nightActive) {
+                nightActive = true;
+                showToast('🌙 NIGHTFALL! CREATURES ARE WAKING UP');
+                for (let i = 0; i < 5; i++) spawnZombie();
+            } else if (!isDark && nightActive) {
+                nightActive = false;
+                showToast('☀️ SUNRISE! THE ISLAND IS QUIET AGAIN');
+            }
+
+            if (nightActive && zombies.length < 12 && Math.random() < dt * 0.45) spawnZombie();
+            document.getElementById('threat-display').textContent =
+                nightActive ? `NIGHT CREATURES: ${zombies.length}` : 'DAYTIME SAFE';
+
+            for (let i = zombies.length - 1; i >= 0; i--) {
+                const zmb = zombies[i];
+                const dx = playerAvatar.position.x - zmb.position.x;
+                const dz = playerAvatar.position.z - zmb.position.z;
+                const dist = Math.hypot(dx, dz);
+                if (nightActive && dist > 1.65 && dist < 95) {
+                    const step = Math.min(zmb.userData.speed * dt, dist - 1.35);
+                    const nx = zmb.position.x + (dx / dist) * step;
+                    const nz = zmb.position.z + (dz / dist) * step;
+                    if (!collidesWithWorld(nx, nz)) {
+                        zmb.position.x = nx;
+                        zmb.position.z = nz;
+                    }
+                    zmb.rotation.y = Math.atan2(dx, dz);
+                    const swing = Math.sin(elapsed * 5 + zmb.userData.phase) * 0.45;
+                    zmb.userData.arms[0].rotation.x = swing;
+                    zmb.userData.arms[1].rotation.x = -swing;
+                    zmb.userData.legs[0].rotation.x = -swing;
+                    zmb.userData.legs[1].rotation.x = swing;
+                    zmb.position.y = terrainHeight(zmb.position.x, zmb.position.z);
+                }
+                if (nightActive && dist < 1.8 && performance.now() - lastDamageAt > 950) {
+                    playerHealth = Math.max(0, playerHealth - 8);
+                    lastDamageAt = performance.now();
+                    updateHealthUI();
+                    showToast(playerHealth > 0 ? '⚠️ A CREATURE REACHED YOU! -8 HEALTH' : '💤 YOU ARE EXHAUSTED — RELOAD TO TRY AGAIN');
+                }
+                if (!nightActive && dist > 60) {
+                    scene.remove(zmb);
+                    zombies.splice(i, 1);
+                }
+            }
+
+            for (let i = projectiles.length - 1; i >= 0; i--) {
+                const p = projectiles[i];
+                p.mesh.position.addScaledVector(p.direction, 58 * dt);
+                p.life -= dt;
+                let hit = false;
+                for (let j = zombies.length - 1; j >= 0; j--) {
+                    if (p.mesh.position.distanceTo(zombies[j].position.clone().add(new THREE.Vector3(0, 1.5, 0))) < 1.55) {
+                        zombies[j].userData.hp--;
+                        hit = true;
+                        if (zombies[j].userData.hp <= 0) {
+                            scene.remove(zombies[j]);
+                            zombies.splice(j, 1);
+                            showToast('✨ CREATURE DISPERSED!');
+                        } else {
+                            showToast('⚡ HIT! ONE MORE PULSE!');
+                        }
+                        break;
+                    }
+                }
+                if (hit || p.life <= 0) {
+                    scene.remove(p.mesh);
+                    projectiles.splice(i, 1);
+                }
+            }
+        }
+
+        // ============================================================================
+        // 13. DAY / NIGHT / WEATHER & HUD CONTROLS (EXPOSED TO WINDOW)
+        // ============================================================================
+        let timeOfDay = 0.38; // 0..1 (0.25 = sunrise, 0.5 = noon, 0.75 = sunset, 0.0 = midnight)
+        let autoCycle = true;
+        let stormActive = false;
+
+        const skyDay = new THREE.Color(0x8bc9e8);
+        const skySunset = new THREE.Color(0xf2845c);
+        const skyNight = new THREE.Color(0x0b162c);
+        const skyStorm = new THREE.Color(0x2a3b47);
+
+        window.setTimePreset = function (preset) {
+            ['btn-cycle', 'btn-day', 'btn-sunset', 'btn-night'].forEach(id => {
+                document.getElementById(id).classList.remove('active');
+            });
+
+            if (preset === 'cycle') {
+                autoCycle = true;
+                document.getElementById('btn-cycle').classList.add('active');
+            } else {
+                autoCycle = false;
+                if (preset === 'day') { timeOfDay = 0.45; document.getElementById('btn-day').classList.add('active'); }
+                if (preset === 'sunset') { timeOfDay = 0.74; document.getElementById('btn-sunset').classList.add('active'); }
+                if (preset === 'night') { timeOfDay = 0.04; document.getElementById('btn-night').classList.add('active'); }
+            }
+            sfx.playChime(520, 680);
+        };
+
+        window.toggleStorm = function () {
+            stormActive = !stormActive;
+            const btn = document.getElementById('btn-storm');
+            btn.classList.toggle('active', stormActive);
+            document.getElementById('weather-display').textContent = stormActive ? 'TROPICAL STORM' : 'CLEAR BREEZE';
+            showToast(stormActive ? '⛈ STORM FRONT APPROACHING!' : '☀️ SKIES CLEARING!');
+            sfx.playChime(300, 420);
+        };
+
+        window.toggleWalkMode = function () {
+            walkMode = !walkMode;
+            const btn = document.getElementById('btn-walk');
+            btn.classList.toggle('active', walkMode);
+            playerAvatar.visible = walkMode;
+            document.getElementById('mode-display').textContent = walkMode ? 'THIRD PERSON' : 'DRONE ORBIT';
+
+            if (walkMode) {
+                playerAvatar.position.set(0, terrainHeight(0, 0), 0);
+                controls.target.copy(playerAvatar.position).add(new THREE.Vector3(0, 2.5, 0));
+                camera.position.copy(controls.target).add(new THREE.Vector3(12, 8, 12));
+                showToast('THIRD PERSON: WASD TO MOVE, SPACE TO JUMP!');
+            } else {
+                showToast('🛸 DRONE ORBIT MODE');
+            }
+            sfx.playChime(440, 580);
+        };
+
+        window.cyclePixelScale = function () {
+            const scales = [1, 2, 3, 4];
+            const nextIdx = (scales.indexOf(pixelScale) + 1) % scales.length;
+            pixelScale = scales[nextIdx];
+            updateRendererSize();
+            document.getElementById('btn-px-label').textContent = `${pixelScale}X`;
+            document.getElementById('pixel-display').textContent = pixelScale === 1 ? '1X (HD)' : `${pixelScale}X (16-BIT)`;
+            sfx.playChime(600, 750);
+        };
+
+        window.toggleAudio = function () {
+            const on = sfx.toggle();
+            document.getElementById('btn-audio').textContent = on ? '🔊 SFX: ON' : '🔇 SFX: OFF';
+            document.getElementById('btn-audio').classList.toggle('active', on);
+        };
+
+        window.flyToPreset = function (preset) {
+            if (walkMode) window.toggleWalkMode();
+            if (preset === 'overview') {
+                controls.target.set(0, terrainHeight(0, 0) + 2.5, 0);
+                camera.position.set(12, terrainHeight(0, 0) + 9, 15);
+            } else if (preset === 'campfire') {
+                controls.target.set(14, 4, 14);
+                camera.position.set(28, 16, 28);
+            } else if (preset === 'peak') {
+                controls.target.set(-8, 22, -8);
+                camera.position.set(18, 36, 18);
+            } else if (preset === 'dock') {
+                controls.target.set(30, 2, 28);
+                camera.position.set(48, 15, 45);
+            }
+            sfx.playChime(480, 640);
+        };
+
+        window.buildStructure = function (type) {
+            // Build near player or camera target
+            const basePos = walkMode ? playerAvatar.position : controls.target;
+            const bx = THREE.MathUtils.clamp(basePos.x + (Math.random() - 0.5) * 6, -125, 125);
+            const bz = THREE.MathUtils.clamp(basePos.z + (Math.random() - 0.5) * 6, -112, 112);
+
+            if (terrainHeight(bx, bz) < 1.2) {
+                showToast('⚠️ MOVE OVER SOLID GROUND TO BUILD!');
+                return;
+            }
+
+            if (type === 'campfire') {
+                if (inventory.wood < 2 || inventory.stone < 2) {
+                    showToast('⚠️ NEED 2 WOOD & 2 STONE!');
+                    return;
+                }
+                inventory.wood -= 2;
+                inventory.stone -= 2;
+                updateInventoryUI();
+                createCampfire(bx, bz);
+                sfx.playBuild();
+                showToast('🔥 BUILT NEW CAMPFIRE!');
+            } else if (type === 'hut') {
+                if (inventory.wood < 4 || inventory.stone < 2) {
+                    showToast('⚠️ NEED 4 WOOD & 2 STONE!');
+                    return;
+                }
+                inventory.wood -= 4;
+                inventory.stone -= 2;
+                updateInventoryUI();
+                createWoodenHut(bx, bz);
+                sfx.playBuild();
+                showToast('🛖 BUILT WOODEN SHELTER HUT!');
+            }
+        };
+
+        function updateSurvivalUI() {
+            const h = document.getElementById('hunger-fill'), t = document.getElementById('thirst-fill');
+            h.style.width = hunger + '%'; t.style.width = thirst + '%';
+            document.getElementById('hunger-label').textContent = Math.ceil(hunger) + '%';
+            document.getElementById('thirst-label').textContent = Math.ceil(thirst) + '%';
+            document.getElementById('day-count').textContent = 'DAY ' + survivalDay;
+        }
+        window.eatFood = function () {
+            if (inventory.berries > 0) { inventory.berries--; hunger = Math.min(100, hunger + 28); }
+            else if (inventory.coco > 0) { inventory.coco--; hunger = Math.min(100, hunger + 12); thirst = Math.min(100, thirst + 32); }
+            else if (inventory.fish > 0) { inventory.fish--; hunger = Math.min(100, hunger + 42); }
+            else { showToast('NO FOOD! FIND BERRIES, COCONUTS OR FISH'); return; }
+            updateInventoryUI(); updateSurvivalUI(); showToast('🍽 FOOD RESTORED');
+        };
+        window.fishAtShore = function () {
+            const d = Math.hypot(playerAvatar.position.x - 28, playerAvatar.position.z - 26);
+            if (d > 20) { showToast('GO TO THE DOCK / SHORE TO FISH'); return; }
+            if (inventory.wood < 1) { showToast('NEED 1 WOOD FOR A SIMPLE FISHING ROD'); return; }
+            inventory.wood--; inventory.fish += 2;
+            updateInventoryUI(); showToast('🎣 CAUGHT 2 FISH!'); sfx.playHarvest();
+        };
+        window.craftPlanks = function () {
+            if (inventory.wood < 2) { showToast('NEED 2 WOOD'); return; }
+            inventory.wood -= 2; inventory.planks += 3;
+            updateInventoryUI(); showToast('🪚 CRAFTED 3 PLANKS');
+        };
+        window.buildBridge = function () {
+            if (nextIslandUnlocked) { showToast('NEXT ISLAND ALREADY CONNECTED'); return; }
+            if (inventory.planks < 12) { showToast('NEED 12 PLANKS — CRAFT FROM WOOD'); return; }
+            inventory.planks -= 12; nextIslandUnlocked = true;
+            bridgeGroup = new THREE.Group();
+            const plankMat = new THREE.MeshStandardMaterial({ color: 0x98613a, map: barkTex, flatShading: true });
+            for (let i = 0; i < 32; i++) {
+                const plank = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.35, 2.2), plankMat);
+                plank.position.set(142 + i * 4.2, -0.25, 0);
+                plank.castShadow = true; bridgeGroup.add(plank);
+            }
+            scene.add(bridgeGroup);
+            // A small distant island with a forest and a supply beacon.
+            const island = new THREE.Mesh(new THREE.CylinderGeometry(48, 55, 7, 12), new THREE.MeshStandardMaterial({ color: 0x477f43, flatShading: true }));
+            island.position.set(330, -1.3, 0); island.receiveShadow = true; bridgeGroup.add(island);
+            const beacon = new THREE.Mesh(new THREE.BoxGeometry(5, 12, 5), new THREE.MeshStandardMaterial({ color: 0xd6b66b, emissive: 0x62451a }));
+            beacon.position.set(330, 5, 0); bridgeGroup.add(beacon);
+            for (let i = 0; i < 26; i++) {
+                const a = Math.random() * Math.PI * 2, r = 8 + Math.random() * 30, x = 330 + Math.cos(a) * r, z = Math.sin(a) * r;
+                const tree = new THREE.Group();
+                const trunk = new THREE.Mesh(new THREE.BoxGeometry(1.2, 5, 1.2), woodMat); trunk.position.y = 2.5;
+                const crown = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3.2, 4.2), frondMat); crown.position.y = 5.5;
+                tree.add(trunk, crown); tree.position.set(x, 2, z); bridgeGroup.add(tree);
+            }
+            document.getElementById('island-status').textContent = 'NEW ISLAND OPEN';
+            showToast('🌉 BRIDGE BUILT! NEW ISLAND DISCOVERED');
+            updateInventoryUI();
+        };
+        function updateSurvival(dt) {
+            survivalClock += dt;
+            hunger = Math.max(0, hunger - dt * 0.22);
+            thirst = Math.max(0, thirst - dt * 0.34);
+            if (survivalClock > 150) { survivalClock = 0; survivalDay++; }
+            if ((hunger <= 0 || thirst <= 0) && performance.now() - lastDamageAt > 1800) {
+                playerHealth = Math.max(0, playerHealth - 3); lastDamageAt = performance.now(); updateHealthUI();
+                showToast('⚠️ FIND FOOD AND WATER TO RECOVER');
+            }
+            updateSurvivalUI();
+            if (nextIslandUnlocked && playerAvatar.position.x > 285) {
+                document.getElementById('island-status').textContent = 'FAR ISLAND';
+            }
+        }
+
+        function updateDayNightAndAtmosphere(dt, elapsed) {
+            if (autoCycle) {
+                timeOfDay = (timeOfDay + dt * 0.014) % 1;
+            }
+
+            // Format 12-hour clock in HUD
+            const totalHours = Math.floor(timeOfDay * 24);
+            const mins = Math.floor((timeOfDay * 24 - totalHours) * 60);
+            const ampm = totalHours >= 12 ? 'PM' : 'AM';
+            const hr12 = totalHours % 12 === 0 ? 12 : totalHours % 12;
+            document.getElementById('clock-display').textContent =
+                `${String(hr12).padStart(2, '0')}:${String(mins).padStart(2, '0')} ${ampm}`;
+
+            // Sun orbit angle
+            const sunAngle = (timeOfDay - 0.25) * Math.PI * 2;
+            const sunY = Math.sin(sunAngle) * 140;
+            const sunX = Math.cos(sunAngle) * 140;
+            sunLight.position.set(sunX, Math.max(15, sunY), 45);
+            sunOrb.position.set(sunX * 1.6, sunY * 1.6, 55);
+            moonOrb.position.set(-sunX * 1.6, -sunY * 1.6, -55);
+
+            // Sky color blending
+            const dayFactor = THREE.MathUtils.clamp((sunY + 25) / 85, 0, 1);
+            const sunsetFactor = Math.exp(-Math.pow(sunY / 28, 2));
+
+            const targetSky = skyNight.clone().lerp(skyDay, dayFactor);
+            targetSky.lerp(skySunset, sunsetFactor * 0.75);
+            if (stormActive) targetSky.lerp(skyStorm, 0.72);
+
+            scene.background.copy(targetSky);
+            scene.fog.color.copy(targetSky);
+
+            sunLight.intensity = stormActive ? 0.65 : THREE.MathUtils.lerp(0.15, 2.7, dayFactor);
+            hemiLight.intensity = stormActive ? 0.55 : THREE.MathUtils.lerp(0.35, 1.35, dayFactor);
+
+            // Stars & Fireflies fade in at night
+            const nightAlpha = THREE.MathUtils.clamp(1 - dayFactor * 1.4, 0, 1);
+            starMat.opacity = stormActive ? 0 : nightAlpha * 0.9;
+            ffMat.opacity = nightAlpha * (0.65 + Math.sin(elapsed * 4) * 0.35);
+
+            // Update Biome readout based on camera target
+            const tx = controls.target.x, tz = controls.target.z;
+            const th = terrainHeight(tx, tz);
+            let biome = 'TROPICAL JUNGLE';
+            if (th < 0) biome = 'TURQUOISE LAGOON';
+            else if (th < 2.4) biome = 'GOLDEN SAND BEACH';
+            else if (th > 12) biome = 'VOLCANIC PEAK';
+            document.getElementById('biome-display').textContent = biome;
+        }
+
+        // ============================================================================
+        // 14. MAIN ANIMATION LOOP
+        // ============================================================================
+        const clock = new THREE.Clock();
+        updateHealthUI();
+        updateInventoryUI();
+        updateSurvivalUI();
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const dt = Math.min(0.05, clock.getDelta());
+            const elapsed = clock.getElapsedTime();
+
+            updateMovement(dt);
+            updateDayNightAndAtmosphere(dt, elapsed);
+            updateNightCreatures(dt, elapsed);
+            updateSurvival(dt);
+            sfx.updateSurf(elapsed);
+
+            // 1. Animate Ocean Waves
+            const oPos = oceanGeo.attributes.position;
+            for (let i = 0; i < oPos.count; i++) {
+                const vx = oPos.getX(i);
+                const vz = oPos.getZ(i);
+                const wave = Math.sin(vx * 0.06 + elapsed * 1.8) * 0.25 + Math.cos(vz * 0.06 + elapsed * 1.4) * 0.25;
+                oPos.setY(i, oceanBaseY[i] + wave);
+            }
+            oPos.needsUpdate = true;
+
+            // 2. Bob Rowboat
+            boatGroup.position.y = -0.15 + Math.sin(elapsed * 2.1) * 0.14;
+            boatGroup.rotation.z = Math.sin(elapsed * 1.7) * 0.05;
+
+            // 3. Flicker Campfires & Rise Smoke
+            campfires.forEach((cf, idx) => {
+                const flicker = 0.85 + Math.sin(elapsed * 14 + idx) * 0.18;
+                cf.flame.scale.set(flicker, 0.8 + Math.cos(elapsed * 18) * 0.25, flicker);
+                cf.light.intensity = 7.5 + Math.sin(elapsed * 16 + idx) * 2.2;
+            });
+
+            smokeParticles.forEach(sm => {
+                const t = (elapsed * 0.38 + sm.userData.phase) % 1;
+                sm.position.set(
+                    sm.userData.baseX + Math.sin(elapsed * 2 + t * 5) * 0.6 * t,
+                    sm.userData.baseY + t * 5.2,
+                    sm.userData.baseZ + Math.cos(elapsed * 1.5 + t * 4) * 0.5 * t
+                );
+                sm.scale.setScalar(0.5 + t * 1.2);
+                sm.material.opacity = (1 - t) * 0.55;
+            });
+
+            // 4. Cascade Waterfall Drops (from peak -7,-7 down to pond 3,3)
+            waterfallParticles.forEach(drop => {
+                const t = (elapsed * 0.65 + drop.userData.t) % 1;
+                const x = THREE.MathUtils.lerp(-6.5, 2.5, t) + drop.userData.offsetX;
+                const z = THREE.MathUtils.lerp(-6.5, 2.5, t);
+                const y = Math.max(3.9, terrainHeight(x, z) + 0.35);
+                drop.position.set(x, y, z);
+            });
+
+            // 5. Rotate Shrine Totem Crystal
+            shrineCrystal.rotation.y = elapsed * 1.4;
+            shrineCrystal.position.y = 3.4 + Math.sin(elapsed * 2.5) * 0.25;
+
+            // 6. Drift Pixel Clouds
+            clouds.forEach(c => {
+                c.position.x += c.userData.speed * dt;
+                if (c.position.x > 280) c.position.x = -280;
+            });
+
+            // 7. Circle Seagulls
+            seagulls.forEach(g => {
+                g.userData.angle += g.userData.speed * dt;
+                const a = g.userData.angle;
+                g.position.set(Math.cos(a) * g.userData.radius, g.userData.height + Math.sin(elapsed * 2 + a) * 1.2, Math.sin(a) * g.userData.radius);
+                g.rotation.y = -a;
+                const flap = Math.sin(elapsed * 10 + a * 3) * 0.45;
+                g.userData.leftWing.rotation.z = flap;
+                g.userData.rightWing.rotation.z = -flap;
+            });
+
+            // 8. Scuttle Beach Crabs
+            crabs.forEach(cr => {
+                const side = Math.sin(elapsed * 2.2 + cr.userData.phase) * 2.4;
+                const nx = cr.userData.homeX + side;
+                const nz = cr.userData.homeZ + Math.cos(elapsed * 1.4 + cr.userData.phase) * 1.2;
+                cr.position.set(nx, terrainHeight(nx, nz), nz);
+            });
+
+            // 9. Swim Lagoon Fish
+            fishes.forEach(f => {
+                const a = elapsed * f.userData.speed + f.userData.phase;
+                const fx = f.userData.cx + Math.cos(a) * f.userData.rad;
+                const fz = f.userData.cz + Math.sin(a) * f.userData.rad;
+                f.position.set(fx, -0.75 + Math.sin(elapsed * 3 + a) * 0.12, fz);
+                f.rotation.y = -a;
+            });
+
+            // 10. Float Fireflies
+            const fArr = ffGeo.attributes.position.array;
+            for (let i = 0; i < fireflyCount; i++) {
+                const b = ffBase[i];
+                fArr[i * 3] = b.x + Math.sin(elapsed * 1.3 + b.phase) * 1.6;
+                fArr[i * 3 + 1] = b.y + Math.cos(elapsed * 1.8 + b.phase) * 0.8;
+                fArr[i * 3 + 2] = b.z + Math.sin(elapsed * 1.1 + b.phase) * 1.6;
+            }
+            ffGeo.attributes.position.needsUpdate = true;
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.fov = window.innerWidth < 900 ? 68 : 60;
+            camera.updateProjectionMatrix();
+            updateRendererSize();
+        });
+
+        window.onload = function () {
+            animate();
+        };
+    </script>
+</body>
+
+</html>
